@@ -1,79 +1,46 @@
-// src/App.tsx
-import React, { useState } from "react";
-import { useTodoStore } from "./storage/todoStore";
+import React from "react";
+import CourseForm from "./components/CourseForm";
+import CourseList from "./components/CourseList";
+import CourseDrop from "./components/CourseDrop";
+import { useCourseStore } from "./store/CourseStore";
 
-function App() {
-  const [inputText, setInputText] = useState("");
-  const todos = useTodoStore((s) => s.todos);
-  const addTodo = useTodoStore((s) => s.addTodo);
-  const removeTodo = useTodoStore((s) => s.removeTodo);
+function calculateGPA(courses: ReturnType<typeof useCourseStore.getState>["courses"]) {
+  let totalCredits = 0;
+  let totalPoints = 0;
 
-  const handleAdd = () => {
-    if (inputText.trim() === "") return;
-    addTodo(inputText.trim());
-    setInputText("");
+  const gradePoints: Record<string, number> = {
+    A: 4.0,
+    "B+": 3.5,
+    B: 3.0,
+    "C+": 2.5,
+    C: 2.0,
+    D: 1.0,
+    F: 0,
   };
 
+  courses.forEach((c) => {
+    if (gradePoints[c.grade] !== undefined) {
+      totalCredits += c.credit;
+      totalPoints += gradePoints[c.grade] * c.credit;
+    }
+  });
+
+  return totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : "N/A";
+}
+
+export default function App() {
+  const courses = useCourseStore((s) => s.courses);
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl card rounded-2xl p-6">
-        <header className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-semibold">Todo List</h1>
-            <p className="text-sm text-[color:var(--muted)]"></p>
-          </div>
-          <div className="text-sm text-[color:var(--muted)]">💡 Press to add</div>
-        </header>
-
-        {/* input */}
-        <div className="flex gap-3 mb-6">
-          <input
-            className="flex-1 rounded-lg px-4 py-3 bg-[color:var(--panel)] border border-[rgba(255,255,255,0.04)] placeholder:text-[color:var(--muted)] input-focus"
-            placeholder="Add a new todo..."
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
-          />
-          <button
-            onClick={handleAdd}
-            className="rounded-lg px-4 py-2 bg-[color:var(--accent)]/12 border border-[rgba(125,211,252,0.14)] hover:bg-[color:var(--accent)]/18 transition"
-            aria-label="Add todo"
-          >
-            <span className="text-[color:var(--accent)] font-medium">Add</span>
-          </button>
-        </div>
-
-        {/* list */}
-        <ul className="divide-y divide-[rgba(255,255,255,0.02)]">
-          {todos.length === 0 ? (
-            <li className="py-6 text-center text-[color:var(--muted)]">ยังไม่ได้เพิ่มข้อมูล</li>
-          ) : (
-            todos.map((todo) => (
-              <li key={todo.id} className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 rounded-full bg-[color:var(--accent)]/70" />
-                  <span className="text-sm">{todo.text}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => removeTodo(todo.id)}
-                    className="text-sm px-3 py-1 rounded-md bg-[rgba(255,255,255,0.02)] hover:bg-[rgba(255,255,255,0.03)] transition text-[color:var(--muted)]"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </li>
-            ))
-          )}
-        </ul>
-
-        {/* footer */}
-        <footer className="mt-6 text-right text-xs text-[color:var(--muted)]">
-          {todos.length} item{todos.length !== 1 ? "s" : ""}
-        </footer>
+    <div className="min-h-screen bg-gray-900 text-white p-6 space-y-6">
+      <h1 className="text-3xl font-bold">ระบบการถอนรายวิชา</h1>
+      <CourseForm />
+      <CourseList />
+      <CourseDrop />
+      <div className="bg-gray-800 p-4 rounded-lg">
+        <h2 className="text-xl font-semibold">GPA รวม</h2>
+        <p className="text-2xl">{calculateGPA(courses)}</p>
       </div>
     </div>
   );
 }
-
-export default App;
